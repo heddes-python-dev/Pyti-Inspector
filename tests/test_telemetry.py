@@ -87,6 +87,56 @@ class TelemetryProtocolTests(unittest.TestCase):
         finally:
             window.close()
 
+    def test_dashboard_filter_only_changes_visible_events(self):
+        window = InspectorWindow()
+        self.addCleanup(window.close)
+        table = window.event_table
+
+        def visible():
+            return [
+                table.item(row, 1).text()
+                for row in range(table.rowCount())
+                if not table.isRowHidden(row)
+            ]
+
+        window._show_event({"type": "action", "name": "turnLeft"})
+        window._show_event({"type": "sensor", "name": "frontClear"})
+        self.assertEqual(visible(), ["action", "sensor"])
+
+        window.event_filter.setCurrentText("action")
+        self.assertEqual(visible(), ["action"])
+        window._show_event({"type": "sensor", "name": "isFree", "variables": {"x": 3}})
+        window._show_event({"type": "error", "message": "example error"})
+        window._show_event({"type": "action", "name": "moveForward"})
+        self.assertEqual(visible(), ["action", "action"])
+        self.assertEqual(window.event_count, 5)
+        self.assertEqual(window.command_count, 4)
+        self.assertEqual(window.variable_table.item(0, 1).text(), "3")
+        self.assertEqual(window.traceback.toPlainText(), "example error")
+
+        window.event_filter.setCurrentText("sensor")
+        self.assertEqual(visible(), ["sensor", "sensor"])
+        window.event_filter.setCurrentIndex(0)
+        self.assertEqual(visible(), ["action", "sensor", "sensor", "error", "action"])
+        self.assertEqual(len(window.events), 5)
+        self.assertEqual(window.event_count, 5)
+
+    def test_dashboard_filter_keeps_the_shared_event_limit(self):
+        window = InspectorWindow()
+        self.addCleanup(window.close)
+        window.event_filter.setCurrentText("error")
+        window._show_event({"type": "error", "message": "oldest"})
+        for line in range(1000):
+            window._show_event({"type": "line", "line": line})
+
+        table = window.event_table
+        self.assertEqual(table.rowCount(), 1000)
+        self.assertEqual(len(window.events), 1000)
+        self.assertTrue(all(table.isRowHidden(row) for row in range(1000)))
+        window.event_filter.setCurrentIndex(0)
+        self.assertEqual(table.item(0, 1).text(), "line")
+        self.assertFalse(table.isRowHidden(0))
+
     def test_dashboard_counts_steps_on_both_axes_and_resets_each_session(self):
         window = InspectorWindow()
         try:

@@ -79,6 +79,9 @@ nicht erreichbar, läuft Pyti ohne Telemetrie weiter.
 ## Dashboard
 
 - **Events:** Zeit, Eventtyp, Aktion/Sensor, Ergebnis und Python-Zeile.
+- **Eventfilter:** Wähle einen Typ, z. B. `sensor`, um nur diese Events in der
+  Tabelle zu sehen. „Alle Eventtypen“ zeigt wieder alle gespeicherten Events.
+  Metriken, Variablen und Fehlermeldungen werden unabhängig vom Filter aktualisiert.
 - **Variablen:** zuletzt vom Sender gemeldete JSON-Werte und Zustandsfelder.
 - **Metriken:** Eventzahl, Aktionen/Sensoren, X- und Y-Bewegungsschritte,
   Laufzeit und Frequenz. Sprünge zählen entsprechend der zurückgelegten

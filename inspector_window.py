@@ -7,6 +7,7 @@ from collections import deque
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QHeaderView,
     QHBoxLayout,
     QLabel,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from telemetry_protocol import EVENT_TYPES
 from telemetry_receiver import TelemetryReceiver
 
 
@@ -73,6 +75,12 @@ class InspectorWindow(QMainWindow):
         ):
             metrics.addWidget(label)
         layout.addLayout(metrics)
+        self.event_filter = QComboBox(root)
+        self.event_filter.setAccessibleName("Eventtyp")
+        self.event_filter.addItem("Alle Eventtypen")
+        for kind in sorted(EVENT_TYPES):
+            self.event_filter.addItem(kind, kind)
+        layout.addWidget(self.event_filter)
         split = QSplitter(root)
         self.event_table = QTableWidget(0, 4, split)
         self.event_table.setHorizontalHeaderLabels(["Zeit", "Typ", "Details", "Zeile"])
@@ -80,6 +88,7 @@ class InspectorWindow(QMainWindow):
         self.event_table.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.ResizeMode.Stretch
         )
+        self.event_filter.currentIndexChanged.connect(self._filter_events)
         self.variable_table = QTableWidget(0, 2, split)
         self.variable_table.setHorizontalHeaderLabels(["Variable", "Wert"])
         self.variable_table.horizontalHeader().setStretchLastSection(True)
@@ -92,6 +101,17 @@ class InspectorWindow(QMainWindow):
         self.traceback.setMaximumHeight(150)
         layout.addWidget(self.traceback)
         self.setCentralWidget(root)
+
+    @Slot()
+    def _filter_events(self):
+        for row in range(self.event_table.rowCount()):
+            self._filter_row(row)
+        self.event_table.scrollToBottom()
+
+    def _filter_row(self, row):
+        selected = self.event_filter.currentData()
+        kind = self.event_table.item(row, 1).text()
+        self.event_table.setRowHidden(row, selected is not None and kind != selected)
 
     @Slot(dict)
     def _show_event(self, event):
@@ -142,7 +162,9 @@ class InspectorWindow(QMainWindow):
         )
         for column, value in enumerate(values):
             self.event_table.setItem(row, column, QTableWidgetItem(value))
-        self.event_table.scrollToBottom()
+        self._filter_row(row)
+        if not self.event_table.isRowHidden(row):
+            self.event_table.scrollToBottom()
         state = event.get("state", {})
         if "variables" in event:
             self.current_variables = dict(event["variables"])

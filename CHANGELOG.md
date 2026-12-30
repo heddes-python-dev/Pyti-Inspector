@@ -4,6 +4,10 @@ Bemerkenswerte Änderungen des Pyti Inspectors werden hier dokumentiert.
 
 ## Unreleased
 
+### Hinzugefügt
+
+- Die Eventtabelle nach einem Eventtyp filtern, auch während einer laufenden Sitzung.
+
 ## [0.2.0] - 2026-11-06
 
 ### Hinzugefügt
